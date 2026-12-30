@@ -5,3 +5,24 @@
   become: true
   roles:
     - UBUNTU24-CIS
+  post_tasks:
+    # The role writes to pwquality.conf.d, OpenSCAP reads only the main file
+    - name: Set password quality in the main pwquality.conf
+      tags: level1-server
+      ansible.builtin.lineinfile:
+        path: /etc/security/pwquality.conf
+        regexp: '^#?\s*{{ item.key }}\b'
+        line: "{{ item.line }}"
+      loop:
+        - { key: difok, line: "difok = {{ ubtu24cis_passwd_difok_value }}" }
+        - { key: minlen, line: "minlen = {{ ubtu24cis_passwd_minlen_value }}" }
+        - { key: minclass, line: "minclass = {{ ubtu24cis_passwd_minclass }}" }
+        - { key: dcredit, line: "dcredit = {{ ubtu24cis_passwd_dcredit }}" }
+        - { key: ucredit, line: "ucredit = {{ ubtu24cis_passwd_ucredit }}" }
+        - { key: lcredit, line: "lcredit = {{ ubtu24cis_passwd_lcredit }}" }
+        - { key: ocredit, line: "ocredit = {{ ubtu24cis_passwd_ocredit }}" }
+        - { key: maxrepeat, line: "maxrepeat = {{ ubtu24cis_passwd_maxrepeat_value }}" }
+        - { key: maxsequence, line: "maxsequence = {{ ubtu24cis_passwd_maxsequence_value }}" }
+        - { key: dictcheck, line: "dictcheck = {{ ubtu24cis_passwd_dictcheck_value }}" }
+        - { key: enforcing, line: "enforcing = {{ ubtu24cis_passwd_quality_enforce_value }}" }
+        - { key: enforce_for_root, line: "{{ ubtu24cis_passwd_quality_enforce_root_value }}" }
