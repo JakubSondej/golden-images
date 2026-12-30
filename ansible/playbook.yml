@@ -1,0 +1,7 @@
+---
+- name: Harden the image according to CIS Level 1 Server
+  hosts: localhost
+  connection: local
+  become: true
+  roles:
+    - UBUNTU24-CIS

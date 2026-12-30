@@ -54,11 +54,66 @@ build {
     script          = "${path.root}/scripts/update.sh"
   }
 
+  provisioner "file" {
+    source      = "${path.root}/../ansible"
+    destination = "/home/packer/"
+  }
+
+  # Scripts run from the home directory, hardening mounts /tmp with noexec
+  provisioner "shell" {
+    execute_command = "chmod +x {{ .Path }}; sudo -E sh -c '{{ .Vars }} {{ .Path }}'"
+    remote_folder   = "/home/packer"
+    script          = "${path.root}/scripts/prepare.sh"
+  }
+
+  provisioner "shell" {
+    execute_command  = "chmod +x {{ .Path }}; sudo -E sh -c '{{ .Vars }} {{ .Path }}'"
+    remote_folder    = "/home/packer"
+    environment_vars = ["SCAN_NAME=before"]
+    script           = "${path.root}/scripts/scan.sh"
+  }
+
+  provisioner "shell" {
+    execute_command = "chmod +x {{ .Path }}; sudo -E sh -c '{{ .Vars }} {{ .Path }}'"
+    remote_folder   = "/home/packer"
+    script          = "${path.root}/scripts/harden.sh"
+  }
+
+  # Some settings apply only after a reboot
+  provisioner "shell" {
+    execute_command   = "sudo sh -c '{{ .Vars }} sh {{ .Path }}'"
+    remote_folder     = "/home/packer"
+    expect_disconnect = true
+    inline            = ["reboot"]
+  }
+
+  provisioner "shell" {
+    execute_command  = "chmod +x {{ .Path }}; sudo -E sh -c '{{ .Vars }} {{ .Path }}'"
+    remote_folder    = "/home/packer"
+    pause_before     = "60s"
+    environment_vars = ["SCAN_NAME=after"]
+    script           = "${path.root}/scripts/scan.sh"
+  }
+
+  provisioner "shell" {
+    execute_command = "chmod +x {{ .Path }}; sudo -E sh -c '{{ .Vars }} {{ .Path }}'"
+    remote_folder   = "/home/packer"
+    script          = "${path.root}/scripts/cleanup.sh"
+  }
+
+  provisioner "file" {
+    direction   = "download"
+    source      = "/var/tmp/reports/"
+    destination = "${path.root}/../"
+  }
+
   # Generalize the VM, must stay the last provisioner
   provisioner "shell" {
     execute_command = "chmod +x {{ .Path }}; sudo -E sh -c '{{ .Vars }} {{ .Path }}'"
+    remote_folder   = "/home/packer"
     inline_shebang  = "/bin/sh -e"
     inline = [
+      "rm -rf /var/tmp/reports",
       "cloud-init clean --logs",
       "/usr/sbin/waagent -force -deprovision+user",
       "sync",
