@@ -13,3 +13,12 @@ output "gallery_name" {
 output "image_name" {
   value = azurerm_shared_image.ubuntu.name
 }
+
+# Values for the GitHub environment secrets
+output "github_client_id" {
+  value = azurerm_user_assigned_identity.github.client_id
+}
+
+output "github_tenant_id" {
+  value = azurerm_user_assigned_identity.github.tenant_id
+}

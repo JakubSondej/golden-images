@@ -1,0 +1,92 @@
+# Builds, hardens, scans and publishes the image
+name: build
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "packer/**"
+      - "ansible/**"
+      - ".github/workflows/build.yml"
+  schedule:
+    - cron: "0 3 * * 1" # Mondays 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # required for OIDC login
+
+# One build at a time, cancelling a running build could leave a VM behind
+concurrency:
+  group: image-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    environment: azure
+    timeout-minutes: 90
+    env:
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      BUILD_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789 # v3.4.0
+
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Packer init
+        working-directory: packer
+        env:
+          PACKER_GITHUB_API_TOKEN: ${{ github.token }}
+        run: packer init .
+
+      - name: Packer build
+        working-directory: packer
+        run: |
+          ip=$(curl -fsS https://api.ipify.org)
+          packer build -color=false \
+            -var "allowed_ip=$ip" \
+            -var "build_id=$BUILD_ID" \
+            -var "image_version=0.3.${{ github.run_number }}" .
+
+      - name: Scan summary
+        if: always()
+        run: |
+          for f in reports/before.txt reports/after.txt; do
+            [ -f "$f" ] && echo "- $(basename "$f" .txt): $(head -n 1 "$f")" >>"$GITHUB_STEP_SUMMARY"
+          done
+          true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: openscap-reports
+          path: reports/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      # Safety net: log in again (the token may have expired) and remove what Packer left behind
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        if: always()
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Remove leftover build resources
+        if: always()
+        run: |
+          # Dependent resources can be deleted only after their parents, so retry
+          for attempt in 1 2 3 4; do
+            ids=$(az resource list -g rg-golden-build --tag "build_id=$BUILD_ID" --query "[].id" -o tsv)
+            [ -z "$ids" ] && exit 0
+            echo "Leftover resources found, attempt $attempt"
+            for id in $ids; do az resource delete --ids "$id" -o none || true; done
+          done
+          echo "::error::Resources left in rg-golden-build, delete them manually"
+          exit 1

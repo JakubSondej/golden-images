@@ -62,4 +62,4 @@ No real secrets are stored in this repository. Authentication uses `az login` lo
 
 ## Status
 
-Work in progress: step 2 (CIS Level 1 hardening, see [docs/hardening.md](docs/hardening.md)).
+Work in progress: step 3 (CI pipeline, see [docs/pipeline.md](docs/pipeline.md)). CIS Level 1 compliance: 90.7% ([docs/hardening.md](docs/hardening.md)).

@@ -1,0 +1,56 @@
+# Checks for pull requests, no Azure access and no cost
+name: validate
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      - run: terraform fmt -check -diff
+        working-directory: infra
+      - run: terraform init -backend=false
+        working-directory: infra
+      - run: terraform validate
+        working-directory: infra
+
+  packer:
+    runs-on: ubuntu-24.04
+    env:
+      # Placeholder, validation does not connect to Azure
+      ARM_SUBSCRIPTION_ID: 00000000-0000-0000-0000-000000000000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789 # v3.4.0
+      - run: packer init .
+        working-directory: packer
+        env:
+          PACKER_GITHUB_API_TOKEN: ${{ github.token }}
+      - run: packer fmt -check -diff .
+        working-directory: packer
+      - run: packer validate -var allowed_ip=203.0.113.10 .
+        working-directory: packer
+
+  ansible:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: shellcheck packer/scripts/*.sh
+      # Same ansible-core version as on the build VM
+      - run: pipx install ansible-core==2.16.3
+      - name: Syntax check
+        working-directory: ansible
+        env:
+          ANSIBLE_ROLES_PATH: ${{ runner.temp }}/roles
+          ANSIBLE_COLLECTIONS_PATH: ${{ runner.temp }}/collections
+        run: |
+          ansible-galaxy role install -r requirements.yml -p "$ANSIBLE_ROLES_PATH"
+          ansible-galaxy collection install -r requirements.yml -p "$ANSIBLE_COLLECTIONS_PATH"
+          ansible-playbook -i localhost, --syntax-check playbook.yml
