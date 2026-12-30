@@ -43,3 +43,9 @@ variable "image_version" {
   type    = string
   default = "0.2.1"
 }
+
+variable "build_id" {
+  description = "Tag used to find leftover build resources"
+  type        = string
+  default     = "local"
+}

@@ -23,3 +23,15 @@ variable "tags" {
     project = "golden-images"
   }
 }
+
+variable "github_oidc_subject_prefix" {
+  description = "Subject prefix of GitHub OIDC tokens for this repository (immutable format with IDs)"
+  type        = string
+  default     = "repo:JakubSondej@75470468/golden-images@1517811375"
+}
+
+variable "github_environment" {
+  description = "GitHub environment allowed to log in to Azure"
+  type        = string
+  default     = "azure"
+}

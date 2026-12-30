@@ -42,7 +42,8 @@ source "azure-arm" "ubuntu" {
   }
 
   azure_tags = {
-    project = "golden-images"
+    project  = "golden-images"
+    build_id = var.build_id
   }
 }
 
