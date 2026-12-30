@@ -62,4 +62,4 @@ No real secrets are stored in this repository. Authentication uses `az login` lo
 
 ## Status
 
-Work in progress: step 1 (gallery and first image build).
+Work in progress: step 2 (CIS Level 1 hardening, see [docs/hardening.md](docs/hardening.md)).

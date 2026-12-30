@@ -1,0 +1,22 @@
+---
+roles:
+  # Tag 2.0.0, pinned by commit (tags can be moved)
+  - name: UBUNTU24-CIS
+    src: https://github.com/ansible-lockdown/UBUNTU24-CIS
+    scm: git
+    version: 976beb8b2d15faee0dcb61c80aa0dfed2634e24e
+
+# From GitHub, not Ansible Galaxy, pinned by commit
+collections:
+  # 10.7.0
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: 207ea056a76703f07d3e6f2dffad2feeb4d5d25a
+  # 2.26.1
+  - name: https://github.com/ansible-collections/community.crypto.git
+    type: git
+    version: 278dcc5ddae183edf919ba0fd0d4f589b314d15a
+  # 1.6.2
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: 31376a3ee6bda4ff735ce43bf76e808a6593873f

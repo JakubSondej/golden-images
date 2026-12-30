@@ -1,0 +1,19 @@
+---
+# Scope: CIS Level 1 Server only
+ubtu24cis_level_1: true
+ubtu24cis_level_2: false
+
+# Run AIDE initialization synchronously, the async job gets lost during the build
+ubtu24cis_aide_init_async: 0
+
+# Password complexity as expected by the scanner: all four character classes
+ubtu24cis_passwd_minclass: 4
+ubtu24cis_passwd_ucredit: -1
+ubtu24cis_passwd_lcredit: -1
+ubtu24cis_passwd_ocredit: -1
+
+# Exceptions, each one has to be described in docs/hardening.md
+
+# 5.2.4 (password required for sudo): Azure admin accounts log in with SSH keys
+# and have no password, so enabling it would break administrative access
+ubtu24cis_rule_5_2_4: false
