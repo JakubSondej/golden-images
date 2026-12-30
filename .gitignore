@@ -1,0 +1,40 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+override.tf
+override.tf.json
+.terraformrc
+terraform.rc
+
+# Packer
+packer_cache/
+*.auto.pkrvars.hcl
+manifest.json
+
+# Secrets and keys
+*.pem
+*.key
+*.pfx
+*.p12
+id_rsa*
+.env
+.env.*
+secrets/
+
+# Ansible
+*.retry
+.vault_pass*
+
+# Reports and logs (generated)
+*.log
+reports/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
