@@ -28,10 +28,38 @@ University project for the course *Bezpieczeństwo rozwiązań chmurowych* (clou
 - Base image: Canonical Ubuntu 24.04 LTS (Gen2)
 - Tools: Packer, Ansible, Terraform, GitHub Actions, OpenSCAP, Trivy, Syft
 
+## Running locally
+
+Requires Azure CLI, Terraform and Packer. Run in PowerShell.
+
+```powershell
+az login
+$env:ARM_SUBSCRIPTION_ID = az account show --query id -o tsv
+```
+
+Infrastructure (gallery, image definition, resource groups):
+
+```powershell
+cd infra
+terraform init
+terraform plan -out tfplan
+terraform apply tfplan
+```
+
+Image build (SSH to the temporary VM is allowed only from your public IP):
+
+```powershell
+cd ../packer
+$ip = Invoke-RestMethod https://api.ipify.org
+packer init .
+packer validate -var "allowed_ip=$ip" .
+packer build -var "allowed_ip=$ip" .
+```
+
 ## Security note
 
 No real secrets are stored in this repository. Authentication uses `az login` locally and OIDC federation in CI.
 
 ## Status
 
-Work in progress: step 0 (project setup).
+Work in progress: step 1 (gallery and first image build).

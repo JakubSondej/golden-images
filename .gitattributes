@@ -1,0 +1,2 @@
+# Files are used on Linux VMs and CI runners, keep LF line endings
+* text=auto eol=lf
