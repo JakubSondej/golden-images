@@ -83,7 +83,7 @@ jobs:
         run: |
           # Dependent resources can be deleted only after their parents, so retry
           for attempt in 1 2 3 4; do
-            ids=$(az resource list -g rg-golden-build --tag "build_id=$BUILD_ID" --query "[].id" -o tsv)
+            ids=$(az resource list -g rg-golden-build --query "[?tags.build_id=='$BUILD_ID'].id" -o tsv)
             [ -z "$ids" ] && exit 0
             echo "Leftover resources found, attempt $attempt"
             for id in $ids; do az resource delete --ids "$id" -o none || true; done
